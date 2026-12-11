@@ -33,23 +33,26 @@ jobs:
           }
           $out.Close()
           $fs.Close()
-          $dest = Join-Path $env:LOCALAPPDATA "Programs\AtithiPOS"
+          $dest = "C:\AtithiPOS"
           New-Item -ItemType Directory -Force -Path $dest | Out-Null
           tar -xf $zip -C $dest --strip-components=1
           if (-not (Test-Path (Join-Path $dest "AtithiPOS.exe"))) { throw "AtithiPOS.exe was not in the setup" }
           if (-not (Test-Path (Join-Path $dest "node.exe"))) { throw "node.exe was not in the setup" }
           $pg = Get-ChildItem -Path (Join-Path $dest "app\desktop\node_modules\@embedded-postgres\windows-x64\native\bin") -Filter "postgres.exe" -ErrorAction SilentlyContinue
           if (-not $pg) { throw "The Windows database program was not unpacked" }
-          $env:ATITHI_SKIP_OPEN = "1"
-          $outLog = Join-Path $env:TEMP "atithi-out.log"
-          $errLog = Join-Path $env:TEMP "atithi-err.log"
-          $p = Start-Process -FilePath (Join-Path $dest "node.exe") -ArgumentList "start.mjs" -WorkingDirectory $dest -WindowStyle Hidden -PassThru -RedirectStandardOutput $outLog -RedirectStandardError $errLog
+          $password = "AtithiPos1!"
+          net user atithi $password /add | Out-Null
+          icacls $dest /grant "atithi:(OI)(CI)M" | Out-Null
+          $bat = Join-Path $dest "boot-test.bat"
+          Set-Content -Path $bat -Encoding ascii -Value "@echo off`r`nset ATITHI_SKIP_OPEN=1`r`ncd /d C:\AtithiPOS`r`nnode.exe start.mjs > C:\AtithiPOS\out.log 2> C:\AtithiPOS\err.log`r`n"
+          $action = New-ScheduledTaskAction -Execute $bat -WorkingDirectory $dest
+          $principal = New-ScheduledTaskPrincipal -UserId "atithi" -LogonType Password -RunLevel Limited
+          Register-ScheduledTask -TaskName "AtithiBoot" -Action $action -Principal $principal -Password $password | Out-Null
+          Start-ScheduledTask -TaskName "AtithiBoot"
+          $outLog = Join-Path $dest "out.log"
+          $errLog = Join-Path $dest "err.log"
           $ok = $false
           for ($i = 0; $i -lt 90; $i++) {
-            if ($p.HasExited) {
-              Write-Output "node exited $($p.ExitCode)"
-              break
-            }
             try {
               $r = Invoke-WebRequest -Uri "http://127.0.0.1:4173/health" -UseBasicParsing -TimeoutSec 2
               if ($r.StatusCode -eq 200) {
@@ -60,6 +63,7 @@ jobs:
             } catch {}
             Start-Sleep -Seconds 2
           }
+          Write-Output ("task result " + (Get-ScheduledTaskInfo -TaskName "AtithiBoot").LastTaskResult)
           Write-Output "---- stdout ----"
           if (Test-Path $outLog) { Get-Content $outLog -Tail 120 }
           Write-Output "---- stderr ----"
