@@ -41,8 +41,8 @@ jobs:
           $pg = Get-ChildItem -Path (Join-Path $dest "app\desktop\node_modules\@embedded-postgres\windows-x64\native\bin") -Filter "postgres.exe" -ErrorAction SilentlyContinue
           if (-not $pg) { throw "The Windows database program was not unpacked" }
           $password = "Counter-Test-2026!"
-          net user atithi $password /add
-          if ($LASTEXITCODE -ne 0) { throw "Could not create the normal Windows user" }
+          $secure = ConvertTo-SecureString $password -AsPlainText -Force
+          New-LocalUser -Name "atithi" -Password $secure -PasswordNeverExpires -UserMayNotChangePassword | Out-Null
           icacls $dest /grant "atithi:(OI)(CI)M" | Out-Null
           $bat = Join-Path $dest "boot-test.bat"
           Set-Content -Path $bat -Encoding ascii -Value "@echo off`r`nset ATITHI_SKIP_OPEN=1`r`ncd /d C:\AtithiPOS`r`nnode.exe start.mjs > C:\AtithiPOS\out.log 2> C:\AtithiPOS\err.log`r`n"
