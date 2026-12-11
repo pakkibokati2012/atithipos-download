@@ -12,6 +12,7 @@ jobs:
           $ErrorActionPreference = "Stop"
           $setup = Join-Path $env:TEMP "AtithiPOS-Setup.exe"
           Invoke-WebRequest -Uri "https://github.com/pakkibokati2012/atithipos-download/releases/download/v0.1.1/AtithiPOS-Setup.exe" -OutFile $setup
+          Write-Output ("setup bytes " + (Get-Item $setup).Length)
           $fs = [System.IO.File]::OpenRead($setup)
           $fs.Seek(-16, [System.IO.SeekOrigin]::End) | Out-Null
           $footer = New-Object byte[] 16
