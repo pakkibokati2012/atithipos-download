@@ -48,8 +48,17 @@ jobs:
           Set-Content -Path $bat -Encoding ascii -Value "@echo off`r`necho started> C:\AtithiPOS\started.txt`r`nset ATITHI_SKIP_OPEN=1`r`ncd /d C:\AtithiPOS`r`nnode.exe start.mjs > C:\AtithiPOS\out.log 2> C:\AtithiPOS\err.log`r`n"
           schtasks /Create /TN AtithiBoot /TR $bat /SC ONCE /ST 23:59 /RU atithi /RP $password /RL LIMITED /F
           if ($LASTEXITCODE -ne 0) { throw "Could not schedule the counter" }
+          $task = Get-ScheduledTask -TaskName AtithiBoot
+          $task.Settings.DisallowStartIfOnBatteries = $false
+          $task.Settings.StopIfGoingOnBatteries = $false
+          Set-ScheduledTask -InputObject $task -User "atithi" -Password $password | Out-Null
           schtasks /Run /TN AtithiBoot
           if ($LASTEXITCODE -ne 0) { throw "Could not start the counter" }
+          Start-Sleep -Seconds 15
+          if (-not (Test-Path (Join-Path $dest "started.txt"))) {
+            schtasks /Query /TN AtithiBoot /V /FO LIST
+            throw "The counter task did not start"
+          }
           $outLog = Join-Path $dest "out.log"
           $errLog = Join-Path $dest "err.log"
           $ok = $false
