@@ -1,0 +1,58 @@
+name: Test Windows setup
+on:
+  workflow_dispatch:
+jobs:
+  boot:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Unpack the setup and start the counter
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $setup = Join-Path $env:TEMP "AtithiPOS-Setup.exe"
+          Invoke-WebRequest -Uri "https://github.com/pakkibokati2012/atithipos-download/releases/download/v0.1.1/AtithiPOS-Setup.exe" -OutFile $setup
+          $fs = [System.IO.File]::OpenRead($setup)
+          $fs.Seek(-16, [System.IO.SeekOrigin]::End) | Out-Null
+          $footer = New-Object byte[] 16
+          [void]$fs.Read($footer, 0, 16)
+          $magic = [System.Text.Encoding]::ASCII.GetString($footer, 8, 8)
+          if ($magic -ne "ATITHIPK") { throw "Setup footer was $magic" }
+          $offset = [BitConverter]::ToUInt64($footer, 0)
+          $zip = Join-Path $env:TEMP "AtithiPOS-windows.zip"
+          $out = [System.IO.File]::Create($zip)
+          $fs.Seek([int64]$offset, [System.IO.SeekOrigin]::Begin) | Out-Null
+          $left = $fs.Length - 16 - [int64]$offset
+          $buf = New-Object byte[] 1048576
+          while ($left -gt 0) {
+            $n = $fs.Read($buf, 0, [Math]::Min($buf.Length, $left))
+            if ($n -le 0) { throw "The setup file ended early" }
+            $out.Write($buf, 0, $n)
+            $left -= $n
+          }
+          $out.Close()
+          $fs.Close()
+          $dest = Join-Path $env:LOCALAPPDATA "Programs\AtithiPOS"
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          tar -xf $zip -C $dest --strip-components=1
+          if (-not (Test-Path (Join-Path $dest "AtithiPOS.exe"))) { throw "AtithiPOS.exe was not in the setup" }
+          if (-not (Test-Path (Join-Path $dest "node.exe"))) { throw "node.exe was not in the setup" }
+          $env:ATITHI_SKIP_OPEN = "1"
+          Start-Process -FilePath (Join-Path $dest "node.exe") -ArgumentList "start.mjs" -WorkingDirectory $dest -WindowStyle Hidden
+          $ok = $false
+          for ($i = 0; $i -lt 60; $i++) {
+            try {
+              $r = Invoke-WebRequest -Uri "http://127.0.0.1:4173/health" -UseBasicParsing -TimeoutSec 2
+              if ($r.StatusCode -eq 200) {
+                Write-Output $r.Content
+                $ok = $true
+                break
+              }
+            } catch {}
+            Start-Sleep -Seconds 2
+          }
+          if (-not $ok) {
+            $log = Join-Path $env:APPDATA "AtithiPOS\atithipos.log"
+            if (Test-Path $log) { Get-Content $log -Tail 80 }
+            throw "The counter did not start"
+          }
