@@ -45,10 +45,11 @@ jobs:
           New-LocalUser -Name "atithi" -Password $secure -PasswordNeverExpires -UserMayNotChangePassword | Out-Null
           icacls $dest /grant "atithi:(OI)(CI)M" | Out-Null
           $bat = Join-Path $dest "boot-test.bat"
-          Set-Content -Path $bat -Encoding ascii -Value "@echo off`r`nset ATITHI_SKIP_OPEN=1`r`ncd /d C:\AtithiPOS`r`nnode.exe start.mjs > C:\AtithiPOS\out.log 2> C:\AtithiPOS\err.log`r`n"
-          $action = New-ScheduledTaskAction -Execute $bat -WorkingDirectory $dest
-          Register-ScheduledTask -TaskName "AtithiBoot" -Action $action -User "atithi" -Password $password -RunLevel Limited | Out-Null
-          Start-ScheduledTask -TaskName "AtithiBoot"
+          Set-Content -Path $bat -Encoding ascii -Value "@echo off`r`necho started> C:\AtithiPOS\started.txt`r`nset ATITHI_SKIP_OPEN=1`r`ncd /d C:\AtithiPOS`r`nnode.exe start.mjs > C:\AtithiPOS\out.log 2> C:\AtithiPOS\err.log`r`n"
+          schtasks /Create /TN AtithiBoot /TR $bat /SC ONCE /ST 23:59 /RU atithi /RP $password /RL LIMITED /F
+          if ($LASTEXITCODE -ne 0) { throw "Could not schedule the counter" }
+          schtasks /Run /TN AtithiBoot
+          if ($LASTEXITCODE -ne 0) { throw "Could not start the counter" }
           $outLog = Join-Path $dest "out.log"
           $errLog = Join-Path $dest "err.log"
           $ok = $false
@@ -64,6 +65,8 @@ jobs:
             Start-Sleep -Seconds 2
           }
           Write-Output ("task result " + (Get-ScheduledTaskInfo -TaskName "AtithiBoot").LastTaskResult)
+          Write-Output ("started " + (Test-Path (Join-Path $dest "started.txt")))
+          schtasks /Query /TN AtithiBoot /V /FO LIST
           Write-Output "---- stdout ----"
           if (Test-Path $outLog) { Get-Content $outLog -Tail 120 }
           Write-Output "---- stderr ----"
