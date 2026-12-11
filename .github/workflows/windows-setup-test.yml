@@ -44,6 +44,20 @@ jobs:
           $secure = ConvertTo-SecureString $password -AsPlainText -Force
           New-LocalUser -Name "atithi" -Password $secure -PasswordNeverExpires -UserMayNotChangePassword | Out-Null
           icacls $dest /grant "atithi:(OI)(CI)M" | Out-Null
+          $sid = (New-Object System.Security.Principal.NTAccount("atithi")).Translate([System.Security.Principal.SecurityIdentifier]).Value
+          $cfg = Join-Path $env:TEMP "atithi-rights.cfg"
+          secedit /export /cfg $cfg /areas USER_RIGHTS | Out-Null
+          $lines = Get-Content $cfg
+          $found = $false
+          $lines = $lines | ForEach-Object {
+            if ($_ -like "SeBatchLogonRight*") {
+              $found = $true
+              if ($_ -notlike "*$sid*") { "$_,*$sid" } else { $_ }
+            } else { $_ }
+          }
+          if (-not $found) { $lines += "SeBatchLogonRight = *$sid" }
+          $lines | Set-Content $cfg -Encoding unicode
+          secedit /configure /db (Join-Path $env:TEMP "atithi-rights.sdb") /cfg $cfg /areas USER_RIGHTS | Out-Null
           $bat = Join-Path $dest "boot-test.bat"
           Set-Content -Path $bat -Encoding ascii -Value "@echo off`r`necho started> C:\AtithiPOS\started.txt`r`nset ATITHI_SKIP_OPEN=1`r`ncd /d C:\AtithiPOS`r`nnode.exe start.mjs > C:\AtithiPOS\out.log 2> C:\AtithiPOS\err.log`r`n"
           schtasks /Create /TN AtithiBoot /TR $bat /SC ONCE /ST 23:59 /RU atithi /RP $password /RL LIMITED /F
