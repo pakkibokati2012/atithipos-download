@@ -6,7 +6,7 @@
     <title>Download AtithiPOS</title>
     <meta
       name="description"
-      content="Download AtithiPOS 0.1.2 for the restaurant computer. Mac disk image or Windows setup."
+      content="Download AtithiPOS for the restaurant computer, and the Android app for staff phones."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -225,6 +225,62 @@
         opacity: 1;
         pointer-events: auto;
       }
+      .phone {
+        max-width: 32rem;
+        margin: 2.25rem auto 0;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--line);
+        text-align: left;
+      }
+      .phone h2 {
+        margin: 0;
+        font-size: 1.15rem;
+        letter-spacing: -0.02em;
+      }
+      .phone p {
+        margin: 0.45rem 0 0;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      .phone .btn {
+        margin-top: 1rem;
+        max-width: none;
+      }
+      .btn-phone {
+        background: var(--panel);
+        color: var(--ink);
+        border-color: var(--line);
+      }
+      .btn-phone .btn-file { color: var(--muted); }
+      .btn-phone:hover { border-color: #d6d3d1; }
+      .mark-android { width: 16px; height: 18px; fill: #3ddc84; }
+      .phone ol {
+        margin: 1rem 0 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: step;
+      }
+      .phone li {
+        counter-increment: step;
+        display: grid;
+        grid-template-columns: 1.6rem 1fr;
+        gap: 0.7rem;
+        align-items: start;
+        margin: 0.7rem 0;
+        line-height: 1.45;
+      }
+      .phone li::before {
+        content: counter(step);
+        width: 1.6rem;
+        height: 1.6rem;
+        border-radius: 999px;
+        background: var(--brand);
+        color: white;
+        font-size: 0.75rem;
+        font-weight: 700;
+        display: grid;
+        place-items: center;
+      }
       .later, footer, .legal {
         color: var(--muted);
         line-height: 1.5;
@@ -314,7 +370,25 @@
       </div>
 
       <p class="later">Later, an owner or manager sees “Install update” at the top of the counter when a new version is published.</p>
-      <footer>Staff phones are a separate app. They point at this computer’s address.</footer>
+
+      <section class="phone">
+        <h2>Staff phone</h2>
+        <p>Waiters install this on an Android phone. On the restaurant Wi-Fi it finds the counter, then staff enter their PIN.</p>
+        <a class="btn btn-phone" href="https://github.com/pakkibokati2012/atithipos-download/releases/latest/download/AtithiPOS.apk">
+          <svg class="mark-android" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85a.637.637 0 0 0-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67a.643.643 0 0 0-.87-.2c-.28.18-.37.54-.22.83L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/>
+          </svg>
+          <span class="btn-copy">
+            <span class="btn-label">Download for Android</span>
+            <span class="btn-file">AtithiPOS.apk · 0.1.0</span>
+          </span>
+        </a>
+        <ol>
+          <li><span>On the phone, open this page and tap <strong>Download for Android</strong>.</span></li>
+          <li><span>When Android asks, allow the browser to install the app.</span></li>
+          <li><span>Open <strong>AtithiPOS</strong>. The phone and the counter computer stay on the same Wi-Fi. Staff enter their PIN.</span></li>
+        </ol>
+      </section>
       <p class="legal">Mac and the Apple logo are trademarks of Apple Inc. Windows is a trademark of Microsoft Corporation.</p>
     </main>
     <script>
